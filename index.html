@@ -1286,7 +1286,16 @@ return Promise.all([portrait(),ink('data:image/png;base64,iVBORw0KGgoAAAANSUhEUg
  
  function finish(){overlay.remove();startTitle()}
  script.onerror=finish
- window.playDeveloper(overlay).catch(console.error).finally(finish)
+ // paint at the screen's own resolution: a fixed 1920 picture squeezed onto a phone muddies the pen lines
+ const ask=overlay.getContext('2d'); let started=false
+ function fit(){ const w=Math.min(innerWidth,innerHeight*16/9), W=Math.min(3840,Math.round(w*(devicePixelRatio||1))); if(overlay.width!==W){ overlay.width=W; overlay.height=Math.round(W*9/16); ask.scale(W/1920,W/1920); ask.imageSmoothingQuality='high' } if(!started)invite(w) }
+ // browsers keep a page silent until someone presses something, so the first press starts the intro and its sound together
+ function invite(w){ const touch=matchMedia('(pointer: coarse)').matches, tall=touch&&innerHeight>innerWidth, px=Math.max(36,15*1920/w); ask.fillStyle='white'; ask.fillRect(0,0,1920,1080); ask.fillStyle='black'; ask.textAlign='center'; ask.font=px+'px "Geist Serif",serif'
+  ask.fillText(touch?'tap to start':'press any key',960,552); if(tall)ask.fillText('turn your phone sideways',960,552-px*2) }
+ fit(); document.fonts.load('36px "Geist Serif"').then(fit); addEventListener('resize',fit)
+ const begin=e=>{ if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return; started=true; removeEventListener('keydown',begin); removeEventListener('pointerdown',begin); ask.clearRect(0,0,1920,1080)
+  window.playDeveloper(overlay).catch(console.error).finally(()=>{ removeEventListener('resize',fit); finish() }) }
+ addEventListener('keydown',begin); addEventListener('pointerdown',begin)
  })()
 
 </script></body></html>
